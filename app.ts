@@ -1,11 +1,14 @@
 import "dotenv/config";
 import { App } from "@slack/bolt";
-
+import { registerCommands } from "./commands";
+  
 const app = new App({
   token: process.env.SLACK_BOT_TOKEN,
   appToken: process.env.SLACK_APP_TOKEN,
   socketMode: true,
 });
+
+registerCommands(app);
 
 type Employee = { name: string; employee_name: string };
 
