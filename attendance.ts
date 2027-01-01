@@ -4,6 +4,7 @@ type Employee = {
   name: string;
   employee_name: string;
   company: string;
+  company_email: string | null;
   date_of_joining: string;
   holiday_list: string | null;
 };
@@ -14,6 +15,7 @@ type Assignment = { assigned_to: string; holiday_list: string; from_date: string
 export type Summary = {
   id: string;
   name: string;
+  email: string | null;
   present: number;
   late: number;
   absent: number;
@@ -40,7 +42,10 @@ const list = <T>(doctype: string, fields: string[], filters: unknown[] = []) =>
   erp<T[]>(encodeURIComponent(doctype), { fields, filters, limit_page_length: "0" });
 
 export const todayInPakistan = () =>
+  process.env.REPORT_DATE || // testing only, leave unset normally
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date());
+
+const isWeekend = (day: string) => [0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay()); // Sun, Sat
 
 // All dates are "YYYY-MM-DD", so plain string comparison orders them correctly.
 export async function monthSummaries(today = todayInPakistan()): Promise<Summary[]> {
@@ -54,7 +59,7 @@ export async function monthSummaries(today = todayInPakistan()): Promise<Summary
   const [employees, records, leaves, assignments] = await Promise.all([
     list<Employee>(
       "Employee",
-      ["name", "employee_name", "company", "date_of_joining", "holiday_list"],
+      ["name", "employee_name", "company", "company_email", "date_of_joining", "holiday_list"],
       [["status", "=", "Active"]],
     ),
     list<Attendance>(
@@ -110,6 +115,7 @@ export async function monthSummaries(today = todayInPakistan()): Promise<Summary
       return {
         id: e.name,
         name: e.employee_name,
+        email: e.company_email,
         present: count("Present"),
         late: mine.filter((r) => r.late_entry).length,
         absent: count("Absent"),
@@ -117,7 +123,7 @@ export async function monthSummaries(today = todayInPakistan()): Promise<Summary
         halfDay: count("Half Day"),
         workFromHome: count("Work From Home"),
         missing: pastDays.filter(
-          (day) => day >= e.date_of_joining && !holidays.has(day) && !recorded.has(day) && !onApprovedLeave(day),
+          (day) => day >= e.date_of_joining && !isWeekend(day) && !holidays.has(day) && !recorded.has(day) && !onApprovedLeave(day),
         ),
       };
     }),
