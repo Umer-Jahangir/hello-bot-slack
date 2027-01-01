@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { App } from "@slack/bolt";
+import { registerCommands } from "./commands";
+import { registerCorrection } from "./correction";
+import { registerHR } from "./hr";
 
 const app = new App({
   token: process.env.SLACK_BOT_TOKEN,
@@ -7,6 +10,9 @@ const app = new App({
   socketMode: true,
 });
 
+registerCommands(app);
+registerCorrection(app);
+registerHR(app);
 type Employee = { name: string; employee_name: string };
 
 async function getEmployees(): Promise<Employee[]> {
